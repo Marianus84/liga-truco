@@ -231,8 +231,7 @@
 
 <div class="btn-main" style="padding: 0 5px;">
     <button class="btn btn-record-match" onclick="openMatchModal()">⚔️ Registrar Partida</button>
-    <button class="btn btn-share" onclick="shareAsImage()">Compartir Tabla 📲</button>
-    <button class="btn btn-download" onclick="downloadTableImage()">💾 Descargar imagen PNG</button>
+    <button class="btn btn-share" onclick="shareAndSaveImage()">Compartir / Guardar imagen 📲</button>
 
     <div class="card">
         <div class="input-group">
@@ -683,31 +682,14 @@
         }
     }
 
-    async function shareAsImage() {
+    async function shareAndSaveImage() {
         sonar();
         try {
             const blob = await createTableImageBlob();
             const file = new File([blob], 'tabla-truco.png', { type: 'image/png' });
 
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file], title: 'Tabla del campeonato de truco' });
-            } else if (navigator.share) {
-                await navigator.share({ title: 'Tabla del campeonato de truco', text: 'Tabla del campeonato de truco' });
-            } else {
-                alert('Este navegador no permite compartir imágenes directamente. Usa «Descargar imagen PNG».');
-            }
-        } catch (error) {
-            if (error.name !== 'AbortError') {
-                alert('No se pudo compartir la imagen. Puedes probar a descargarla.');
-                console.error(error);
-            }
-        }
-    }
-
-    async function downloadTableImage() {
-        sonar();
-        try {
-            const blob = await createTableImageBlob();
+            // Inicia también la descarga local desde el mismo botón.
+            // El navegador puede requerir confirmación y decide dónde guardar el archivo.
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
@@ -715,13 +697,21 @@
             document.body.appendChild(link);
             link.click();
             link.remove();
-
-            // Libera la URL temporal después de iniciar la descarga.
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: 'Tabla del campeonato de truco' });
+            } else if (navigator.share) {
+                await navigator.share({ title: 'Tabla del campeonato de truco', text: 'Tabla del campeonato de truco' });
+            } else {
+                alert('La imagen se ha enviado a descarga. Este navegador no permite compartir imágenes directamente.');
+            }
             vibrar(100);
         } catch (error) {
-            alert('No se pudo generar la imagen. Inténtalo nuevamente.');
-            console.error(error);
+            if (error.name !== 'AbortError') {
+                alert('No se pudo generar, guardar o compartir la imagen. Inténtalo nuevamente.');
+                console.error(error);
+            }
         }
     }
 
